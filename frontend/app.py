@@ -80,6 +80,7 @@ from backend.job_matcher import match_resume_job
 from backend.ats_score import ats_score
 from backend.report_generator import generate_pdf_report
 from backend.resume_chatbot import resume_chatbot_response
+from backend.database import save_resume_analysis, get_all_analysis
 
 # -------------------------------------------------
 # PAGE CONFIG
@@ -180,6 +181,8 @@ elif role == "Recruiter":
         "Resume Comparison",
         "ATS Score",
         "Job Matching",
+        "Database History",
+        "Analytics Dashboard",
     ]
 
 elif role == "Candidate":
@@ -511,7 +514,18 @@ elif section == "ATS Score":
     )
 
     st.plotly_chart(fig, use_container_width=True)
+if st.button("Save Analysis To Database"):
 
+    save_resume_analysis(
+        uploaded_file.name,
+        skills,
+        score,
+        "Resume analysis completed"
+    )
+
+    st.success(
+        "Saved successfully in PostgreSQL"
+    )
     missing_skills = list(set(job_skills) - set(skills))
 
     if score >= 75:
@@ -669,3 +683,125 @@ elif section == "Resume Chatbot":
     if st.button("Clear Chat"):
         st.session_state["chat_history"] = []
         st.rerun()
+
+# ---------------------------------------------
+# DATABASE HISTORY PAGE
+# ---------------------------------------------
+
+elif section == "Database History":
+
+    st.header("📂 Database History")
+
+    records = get_all_analysis()
+
+    if not records:
+        st.warning(
+            "No records found in database"
+        )
+        st.stop()
+
+    data = []
+
+    for record in records:
+
+        data.append(
+            {
+                "ID": record.id,
+
+                "Candidate Name":
+                    record.candidate_name,
+
+                "Skills":
+                    record.skills_found,
+
+                "ATS Score":
+                    record.ats_score,
+
+                "Recommendation":
+                    record.recommendation
+            }
+        )
+
+    history_df = pd.DataFrame(data)
+
+    st.dataframe(
+        history_df,
+        use_container_width=True
+    )
+# ---------------------------------------------
+# ANALYTICS DASHBOARD
+# ---------------------------------------------
+
+elif section == "Analytics Dashboard":
+
+    st.header("📊 Analytics Dashboard")
+
+    records = get_all_analysis()
+
+    if not records:
+        st.warning(
+            "No data available"
+        )
+        st.stop()
+
+
+    data = []
+
+    for r in records:
+
+        data.append(
+            {
+                "Candidate":
+                    r.candidate_name,
+
+                "ATS Score":
+                    r.ats_score,
+
+                "Skills":
+                    r.skills_found
+            }
+        )
+
+
+    df = pd.DataFrame(data)
+
+
+    col1, col2, col3 = st.columns(3)
+
+
+    with col1:
+        st.metric(
+            "Total Resumes",
+            len(df)
+        )
+
+
+    with col2:
+        st.metric(
+            "Average ATS",
+            round(df["ATS Score"].mean(),2)
+        )
+
+
+    with col3:
+        st.metric(
+            "Highest ATS",
+            df["ATS Score"].max()
+        )
+
+
+    st.subheader("ATS Score Analysis")
+
+
+    fig = px.bar(
+        df,
+        x="Candidate",
+        y="ATS Score",
+        title="Candidate Performance"
+    )
+
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )    
