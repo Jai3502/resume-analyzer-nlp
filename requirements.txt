@@ -21,3 +21,6 @@ matplotlib
 seaborn
 plotly
 
+reportlab
+sqlalchemy
+psycopg2-binary
