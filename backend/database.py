@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine, Column, Integer, String, Float
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = "postgresql://postgres:jaipost@localhost:5432/resume_analyzer"
+DATABASE_URL = "postgresql://postgres:jaipost@host.docker.internal:5432/resume_analyzer"
 
 engine = create_engine(DATABASE_URL)
 
