@@ -1,26 +1,39 @@
 # Core Data Processing
-pandas
-numpy
+pandas>=2.0.0
+numpy>=1.24.0
 
-# NLP
-nltk
-spacy
+# NLP & Parsing
+nltk>=3.8.1
+spacy>=3.7.0
+pdfplumber>=0.10.0
 
 # Machine Learning
-scikit-learn
-joblib
+scikit-learn>=1.3.0
+joblib>=1.3.0
 
-# PDF Processing
-pdfplumber
+# API & Backend
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.4.0
+pydantic-settings>=2.0.0
+python-multipart>=0.0.6
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
 
-# Frontend
-streamlit
+# Database
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0
 
-# Visualization
-matplotlib
-seaborn
-plotly
+# Frontend & Visualization
+streamlit>=1.28.0
+plotly>=5.17.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+reportlab>=4.0.0
 
-reportlab
-sqlalchemy
-psycopg2-binary
+# Environment
+python-dotenv>=1.0.0
+
+# Testing
+pytest>=7.4.0
+httpx>=0.25.0

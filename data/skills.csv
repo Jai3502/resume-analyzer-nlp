@@ -1,16 +1,115 @@
-Skill
-Python
-SQL
-Machine Learning
-Deep Learning
-Power BI
-Tableau
-Excel
-TensorFlow
-PyTorch
-NLP
-AWS
-Azure
-Docker
-Kubernetes
-Git
+Category,Skill,Aliases
+Programming,Python,py
+Programming,JavaScript,js|ecmascript
+Programming,TypeScript,ts
+Programming,Java,java
+Programming,C++,cpp|c plus plus
+Programming,C#,csharp|c sharp
+Programming,Go,golang
+Programming,Rust,rust
+Programming,Ruby,ruby
+Programming,PHP,php
+Programming,Swift,swift
+Programming,Kotlin,kotlin
+Programming,Scala,scala
+Programming,R,r-lang|r programming
+Programming,SQL,structured query language
+Web Frontend,React,reactjs|react.js
+Web Frontend,Next.js,nextjs|next.js
+Web Frontend,Vue.js,vuejs|vue.js|vue
+Web Frontend,Angular,angularjs|angular.js
+Web Frontend,HTML5,html
+Web Frontend,CSS3,css
+Web Frontend,Tailwind CSS,tailwindcss
+Web Frontend,Bootstrap,bootstrap
+Web Frontend,Redux,redux-toolkit
+Web Frontend,Webpack,webpack
+Web Frontend,Vite,vite
+Web Backend,Node.js,nodejs|node.js
+Web Backend,Express.js,expressjs|express
+Web Backend,Django,django
+Web Backend,Flask,flask
+Web Backend,FastAPI,fastapi
+Web Backend,Spring Boot,springboot|spring-boot
+Web Backend,ASP.NET,asp.net|dotnet|.net
+Web Backend,GraphQL,graphql
+Web Backend,REST API,restful api|rest apis|rest
+Web Backend,Microservices,microservices architecture
+Databases,PostgreSQL,postgres|postgresql
+Databases,MySQL,mysql
+Databases,MongoDB,mongo|mongodb
+Databases,Redis,redis
+Databases,SQLite,sqlite
+Databases,Oracle,oracle db
+Databases,SQL Server,mssql|microsoft sql server
+Databases,Cassandra,cassandra
+Databases,DynamoDB,dynamodb
+Databases,Neo4j,neo4j
+Databases,Elasticsearch,elastic search|elasticsearch
+AI & Machine Learning,Machine Learning,ml
+AI & Machine Learning,Deep Learning,dl
+AI & Machine Learning,Artificial Intelligence,ai
+AI & Machine Learning,Natural Language Processing,nlp
+AI & Machine Learning,Computer Vision,cv
+AI & Machine Learning,TensorFlow,tf
+AI & Machine Learning,PyTorch,pytorch
+AI & Machine Learning,Scikit-Learn,sklearn|scikit learn
+AI & Machine Learning,Keras,keras
+AI & Machine Learning,Pandas,pandas
+AI & Machine Learning,NumPy,numpy
+AI & Machine Learning,SciPy,scipy
+AI & Machine Learning,OpenCV,opencv
+AI & Machine Learning,Hugging Face,huggingface|transformers
+AI & Machine Learning,LangChain,langchain
+AI & Machine Learning,LlamaIndex,llamaindex
+AI & Machine Learning,LLMs,large language models|generative ai|genai
+AI & Machine Learning,RAG,retrieval augmented generation
+AI & Machine Learning,XGBoost,xgboost
+AI & Machine Learning,LightGBM,lightgbm
+AI & Machine Learning,Fine-tuning,lora|peft|fine tuning
+Cloud & DevOps,AWS,amazon web services
+Cloud & DevOps,Google Cloud Platform,gcp|google cloud
+Cloud & DevOps,Microsoft Azure,azure
+Cloud & DevOps,Docker,docker
+Cloud & DevOps,Kubernetes,k8s|kubernetes
+Cloud & DevOps,Terraform,terraform
+Cloud & DevOps,Ansible,ansible
+Cloud & DevOps,CI/CD,continuous integration|github actions|jenkins|gitlab ci
+Cloud & DevOps,Linux,bash|shell scripting|unix
+Cloud & DevOps,Nginx,nginx
+Cloud & DevOps,Prometheus,prometheus
+Cloud & DevOps,Grafana,grafana
+Cloud & DevOps,Helm,helm
+Data Engineering,Apache Spark,pyspark|spark
+Data Engineering,Apache Kafka,kafka
+Data Engineering,Apache Airflow,airflow
+Data Engineering,Snowflake,snowflake
+Data Engineering,BigQuery,google bigquery
+Data Engineering,Databricks,databricks
+Data Engineering,dbt,data build tool
+Data Engineering,ETL,data pipelines|etl pipelines
+Data Visualization,Power BI,powerbi
+Data Visualization,Tableau,tableau
+Data Visualization,Plotly,plotly
+Data Visualization,Matplotlib,matplotlib
+Data Visualization,Seaborn,seaborn
+Data Visualization,Looker,looker
+Cyber Security,Penetration Testing,pen testing
+Cyber Security,Network Security,network security
+Cyber Security,Ethical Hacking,ethical hacking
+Cyber Security,SIEM,splunk|qradar
+Cyber Security,Cryptography,encryption
+Cyber Security,OWASP,owasp top 10
+Cyber Security,SOC,security operations center
+Software Engineering & Tools,Git,github|gitlab|bitbucket
+Software Engineering & Tools,Jira,jira
+Software Engineering & Tools,Agile,scrum|kanban
+Software Engineering & Tools,Unit Testing,pytest|junit|jest
+Software Engineering & Tools,System Design,software architecture
+Software Engineering & Tools,OOP,object oriented programming
+Software Engineering & Tools,Data Structures,algorithms|dsa
+Soft Skills,Problem Solving,analytical skills
+Soft Skills,Communication,team collaboration
+Soft Skills,Leadership,management|team lead
+Soft Skills,Project Management,agile project management
+Soft Skills,Critical Thinking,problem analysis

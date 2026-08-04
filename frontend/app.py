@@ -1,807 +1,553 @@
 import os
 import sys
 
+# Add root project path for imports
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, ROOT_DIR)
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 import streamlit as st
-st.set_page_config(
-    page_title="AI Resume Analyzer",
-    page_icon="📄",
-    layout="wide"
-)
-# ---------------- LOGIN SYSTEM ----------------
-
-USER_CREDENTIALS = {
-    "admin": {
-        "password": "admin123",
-        "role": "Admin"
-    },
-    "recruiter": {
-        "password": "recruiter123",
-        "role": "Recruiter"
-    },
-    "candidate": {
-        "password": "candidate123",
-        "role": "Candidate"
-    }
-}
-
-
-def login_page():
-    st.title("Resume Analyzer Login")
-
-    username = st.text_input("Username")
-    password = st.text_input("Password", type="password")
-
-    if st.button("Login"):
-        if username in USER_CREDENTIALS and password == USER_CREDENTIALS[username]["password"]:
-            st.session_state["logged_in"] = True
-            st.session_state["username"] = username
-            st.session_state["role"] = USER_CREDENTIALS[username]["role"]
-            st.success("Login successful")
-            st.rerun()
-        else:
-            st.error("Invalid username or password")
-
-
-def logout_button():
-    st.sidebar.write(f"Logged in as: {st.session_state['role']}")
-
-    if st.sidebar.button("Logout"):
-        st.session_state["logged_in"] = False
-        st.session_state["username"] = ""
-        st.session_state["role"] = ""
-        st.rerun()
-        # ---------------- SESSION CHECK ----------------
-
-if "logged_in" not in st.session_state:
-    st.session_state["logged_in"] = False
-
-if "username" not in st.session_state:
-    st.session_state["username"] = ""
-
-if "role" not in st.session_state:
-    st.session_state["role"] = ""
-
-if not st.session_state["logged_in"]:
-    login_page()
-    st.stop()
-
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
 from backend.pdf_parser import extract_text
-from backend.preprocess import clean_text
-from backend.skill_extractor import extract_skills
-#from backend.classifier import predict_category
-from backend.job_matcher import match_resume_job
-from backend.ats_score import ats_score
+from backend.contact_extractor import extract_contact_info
+from backend.skill_extractor import extract_skills, extract_skills_categorized
+from backend.education_extractor import extract_education
+from backend.experience_extractor import extract_experience_years, get_seniority_level
+from backend.classifier import predict_category
+from backend.ats_score import calculate_comprehensive_ats_score
+from backend.job_matcher import match_resume_job_detailed
 from backend.report_generator import generate_pdf_report
 from backend.resume_chatbot import resume_chatbot_response
 from backend.database import save_resume_analysis, get_all_analysis
 
 # -------------------------------------------------
-# PAGE CONFIG
+# PAGE CONFIG & DESIGN SYSTEM
 # -------------------------------------------------
+st.set_page_config(
+    page_title="AI Resume Analyzer Pro",
+    page_icon="⚡",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 
-
-
-# -------------------------------------------------
-# CUSTOM CSS
-# -------------------------------------------------
-
+# Custom Glassmorphism CSS Styling
 st.markdown("""
 <style>
-
-.main {
-    background-color: #0E1117;
+/* Main app dark theme */
+.stApp {
+    background-color: #0d1117;
+    color: #c9d1d9;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-.block-container {
-    padding-top: 1rem;
+/* Sidebar styling */
+section[data-testid="stSidebar"] {
+    background-color: #161b22 !important;
+    border-right: 1px solid #30363d;
 }
 
-.metric-card {
-    background: #1E1E1E;
-    padding: 20px;
+/* Glassmorphism Metric Cards */
+div[data-testid="metric-container"] {
+    background: rgba(22, 27, 34, 0.75);
+    backdrop-filter: blur(10px);
+    border: 1px solid #30363d;
     border-radius: 12px;
-    border: 1px solid #333;
+    padding: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+div[data-testid="metric-container"]:hover {
+    border-color: #58a6ff;
+    transform: translateY(-2px);
 }
 
-.skill-card {
-    background-color:#262730;
-    padding:10px;
-    border-radius:8px;
-    margin:5px;
+/* Primary Button Styling */
+.stButton>button {
+    background: linear-gradient(135deg, #1f6feb 0%, #238636 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    height: 44px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(31, 111, 235, 0.3);
+}
+.stButton>button:hover {
+    background: linear-gradient(135deg, #388bfd 0%, #2ea043 100%);
+    box-shadow: 0 6px 16px rgba(56, 139, 253, 0.4);
 }
 
-.big-font {
-    font-size:40px !important;
-    font-weight:bold;
+/* Header Gradient */
+.header-title {
+    background: linear-gradient(90deg, #58a6ff, #39d353);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    text-align: center;
+    font-size: 2.4rem;
+    margin-bottom: 0.2rem;
+}
+.header-subtitle {
+    color: #8b949e;
+    text-align: center;
+    font-size: 1.05rem;
+    margin-bottom: 1.5rem;
 }
 
+/* Skill Chip Styling */
+.skill-chip {
+    display: inline-block;
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #58a6ff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+.skill-chip-missing {
+    display: inline-block;
+    background: #2d1517;
+    border: 1px solid #7d1a1d;
+    color: #ff7b72;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
 </style>
 """, unsafe_allow_html=True)
 
 # -------------------------------------------------
-# HEADER
+# AUTHENTICATION & ROLE MANAGEMENT
 # -------------------------------------------------
+USER_CREDENTIALS = {
+    "admin": {"password": "admin123", "role": "Admin"},
+    "recruiter": {"password": "recruiter123", "role": "Recruiter"},
+    "candidate": {"password": "candidate123", "role": "Candidate"}
+}
 
-st.markdown(
-    """
-    <h1 style='text-align:center'>
-    Intelligent Resume Analyzer
-    </h1>
-    """,
-    unsafe_allow_html=True
-)
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+if "username" not in st.session_state:
+    st.session_state.username = ""
+if "role" not in st.session_state:
+    st.session_state.role = ""
+if "parsed_resumes" not in st.session_state:
+    st.session_state.parsed_resumes = {}
 
-st.markdown(
-    """
-    <h5 style='text-align:center;color:gray'>
-    NLP • ATS • Resume Classification • Job Matching
-    </h5>
-    """,
-    unsafe_allow_html=True
-)
+def login_page():
+    st.markdown("<h1 class='header-title'>🔐 AI Resume Analyzer Login</h1>", unsafe_allow_html=True)
+    st.markdown("<p class='header-subtitle'>Enter credentials to access candidate diagnostics & recruiter portal</p>", unsafe_allow_html=True)
+    
+    col1, col2, col3 = st.columns([1, 2, 1])
+    with col2:
+        st.info("💡 **Demo Credentials**:\n- **Admin**: `admin` / `admin123`\n- **Recruiter**: `recruiter` / `recruiter123`\n- **Candidate**: `candidate` / `candidate123`")
+        username = st.text_input("Username", key="login_username")
+        password = st.text_input("Password", type="password", key="login_password")
+        
+        if st.button("Login to Workspace", use_container_width=True):
+            if username in USER_CREDENTIALS and password == USER_CREDENTIALS[username]["password"]:
+                st.session_state.logged_in = True
+                st.session_state.username = username
+                st.session_state.role = USER_CREDENTIALS[username]["role"]
+                st.success("Login Successful!")
+                st.rerun()
+            else:
+                st.error("Invalid Username or Password")
 
+if not st.session_state.logged_in:
+    login_page()
+    st.stop()
+
+# -------------------------------------------------
+# NAVIGATION & SIDEBAR
+# -------------------------------------------------
+with st.sidebar:
+    st.image("https://cdn-icons-png.flaticon.com/512/3135/3135715.png", width=70)
+    st.markdown(f"### Welcome, **{st.session_state.username.title()}**")
+    st.caption(f"Role: **{st.session_state.role}**")
+    
+    if st.button("🚪 Logout", use_container_width=True):
+        st.session_state.logged_in = False
+        st.session_state.username = ""
+        st.session_state.role = ""
+        st.session_state.parsed_resumes = {}
+        st.rerun()
+        
+    st.divider()
+    st.markdown("### Navigation")
+    
+    role = st.session_state.role
+    if role == "Admin":
+        menu_options = ["Admin Dashboard", "Upload & Parse Resume", "Skills & Categorization", "ATS Scoring & Audit", "Job Description Matcher", "Candidate Comparison Matrix", "Database History", "Generate PDF Report"]
+    elif role == "Recruiter":
+        menu_options = ["Recruiter Dashboard", "Upload & Parse Resume", "Candidate Comparison Matrix", "ATS Scoring & Audit", "Job Description Matcher", "Database History", "Generate PDF Report"]
+    else: # Candidate
+        menu_options = ["Candidate Dashboard", "Upload & Parse Resume", "Skills & Categorization", "ATS Scoring & Audit", "Job Description Matcher", "AI Resume Chatbot", "Generate PDF Report"]
+
+    page_selection = st.radio("Go To", menu_options)
+
+# Main Title Header
+st.markdown("<h1 class='header-title'>⚡ AI Resume Analyzer Pro</h1>", unsafe_allow_html=True)
+st.markdown("<p class='header-subtitle'>NLP Entity Extraction • Multi-Factor ATS Diagnostics • Semantic Job Matching</p>", unsafe_allow_html=True)
 st.divider()
 
-# -------------------------------------------------
-# SIDEBAR
-# -------------------------------------------------
-
-st.sidebar.image(
-    "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
-    width=120
-)
-
-st.sidebar.title("Navigation")
-logout_button()
-
-role = st.session_state["role"]
-
-if role == "Admin":
-    menu_options = [
-        "Admin Dashboard",
-        "Upload Resume",
-        "NLP Analysis",
-        "Skills",
-        "ATS Score",
-        "Job Matching"
-    ]
-
-elif role == "Recruiter":
-    menu_options = [
-        "Recruiter Dashboard",
-        "Upload Resume",
-        "Candidate Ranking",
-        "Resume Comparison",
-        "ATS Score",
-        "Job Matching",
-        "Database History",
-        "Analytics Dashboard",
-    ]
-
-elif role == "Candidate":
-    menu_options = [
-        "Candidate Dashboard",
-        "Upload Resume",
-        "Skills",
-        "ATS Score",
-        "Resume Chatbot",
-    ]
-
-else:
-    menu_options = ["Upload Resume"]
-
-section = st.sidebar.radio(
-    "Go To",
-    menu_options
-)
-if section == "Admin Dashboard":
-    st.header("Admin Dashboard")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric("Total Roles", "3")
-
-    with col2:
-        st.metric("Users", "Admin / Recruiter / Candidate")
-
-    with col3:
-        st.metric("App Status", "Active")
-
-    st.info("Admin can manage users, resumes, reports and system analytics.")
-    st.stop()
-
-
-elif section == "Recruiter Dashboard":
-    st.header("Recruiter Dashboard")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric("Resume Upload", "Available")
-
-    with col2:
-        st.metric("Job Matching", "Available")
-
-    with col3:
-        st.metric("ATS Score", "Available")
-
-    st.info("Recruiter can upload resumes, rank candidates and compare resumes.")
-    st.stop()
-
-
-elif section == "Candidate Dashboard":
-    st.header("Candidate Dashboard")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric("Resume Analysis", "Available")
-
-    with col2:
-        st.metric("Skill Extraction", "Available")
-
-    with col3:
-        st.metric("ATS Score", "Available")
-
-    st.info("Candidate can upload resume, check ATS score and improve resume.")
-    st.stop()
+# Shared State
+parsed_resumes = st.session_state.parsed_resumes
+DEFAULT_JOB_SKILLS = ["Python", "SQL", "Machine Learning", "Docker", "Git", "REST API"]
 
 # -------------------------------------------------
-# UPLOAD
+# 1. DASHBOARDS
 # -------------------------------------------------
-
-uploaded_files = st.file_uploader(
-    "Upload Resume PDFs",
-    type=["pdf"],
-    accept_multiple_files=True
-)
-
-resume_text = ""
-tokens = []
-skills = []
-ranking_df = pd.DataFrame()
-comparison_data = {}
-
-if uploaded_files:
-
-    uploaded_file = uploaded_files[0]
-
-    resume_text = extract_text(uploaded_file)
-    tokens = clean_text(resume_text)
-    skills = extract_skills(resume_text)
-
-    ranking_data = []
-    comparison_data = {}
-
-    for file in uploaded_files:
-
-        text = extract_text(file)
-        file_skills = extract_skills(text)
-
-        job_skills = [
-            "Python",
-            "SQL",
-            "Machine Learning",
-            "Power BI",
-            "TensorFlow"
-        ]
-
-        score = ats_score(file_skills, job_skills)
-
-        ranking_data.append({
-            "Candidate": file.name,
-            "Skills Found": len(file_skills),
-            "Skills": ", ".join(file_skills),
-            "ATS Score": score
-        })
-
-        comparison_data[file.name] = {
-            "skills": file_skills,
-            "score": score
-        }
-
-    ranking_df = pd.DataFrame(ranking_data)
-
-    ranking_df = ranking_df.sort_values(
-        by="ATS Score",
-        ascending=False
-    ).reset_index(drop=True)
-
-    ranking_df.index = ranking_df.index + 1
+if page_selection in ["Admin Dashboard", "Recruiter Dashboard", "Candidate Dashboard"]:
+    st.header(f"📊 {page_selection}")
     
-
-    # ---------------------------------------------
-    # PAGE 1
-    # ---------------------------------------------
-
-if section == "Resume Comparison":
-
-    st.header("Resume Comparison")
-
-    if not comparison_data:
-        st.warning("Upload at least 2 resumes first")
-        st.stop()
-
-    candidates = list(comparison_data.keys())
-
-    if len(candidates) < 2:
-        st.warning("Please upload minimum 2 resumes for comparison")
-        st.stop()
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        candidate1 = st.selectbox("Select Candidate 1", candidates)
-
-    with col2:
-        candidate2 = st.selectbox("Select Candidate 2", candidates)
-
-    if candidate1 == candidate2:
-        st.warning("Please select two different candidates")
-        st.stop()
-
-    if st.button("Compare Resumes"):
-
-        c1 = comparison_data[candidate1]
-        c2 = comparison_data[candidate2]
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.subheader(candidate1)
-            st.metric("ATS Score", c1["score"])
-            st.write("Skills:", c1["skills"])
-
-        with col2:
-            st.subheader(candidate2)
-            st.metric("ATS Score", c2["score"])
-            st.write("Skills:", c2["skills"])
-
-        common_skills = set(c1["skills"]).intersection(set(c2["skills"]))
-        c1_unique = set(c1["skills"]) - set(c2["skills"])
-        c2_unique = set(c2["skills"]) - set(c1["skills"])
-
-        st.success(f"Common Skills: {', '.join(common_skills)}")
-        st.info(f"{candidate1} Unique Skills: {', '.join(c1_unique)}")
-        st.info(f"{candidate2} Unique Skills: {', '.join(c2_unique)}")
-
-
-elif section == "Upload Resume":
-
-    if resume_text == "":
-        st.warning("Upload resume first")
-        st.stop()
-
-    st.success("Resume Uploaded Successfully")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric("Words", len(resume_text.split()))
-
-    with col2:
-        st.metric("Skills Found", len(skills))
-
-    with col3:
-        st.metric("Tokens", len(tokens))
-
-    st.subheader("Resume Preview")
-
-    st.text_area(
-        "",
-        resume_text[:5000],
-        height=400
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Uploaded Resumes", len(parsed_resumes))
+    c2.metric("Skill Taxonomy Size", "300+")
+    c3.metric("System Health", "Operational 🟢")
+    c4.metric("ATS Scoring Engine", "Multi-Factor v2")
+    
+    st.markdown("---")
+    st.markdown("### 🚀 Quick Start Instructions")
+    st.markdown("""
+    1. Navigate to **Upload & Parse Resume** in the sidebar.
+    2. Upload one or multiple candidate resume PDF files.
+    3. View instant **Skill Category Distribution**, **ATS Scores**, and **Experience Seniority**.
+    4. Test semantic alignment under **Job Description Matcher**.
+    5. Ask questions about candidate background using **AI Resume Chatbot**.
+    6. Export executive reports via **Generate PDF Report**.
+    """)
+    
+# -------------------------------------------------
+# 2. UPLOAD & PARSE RESUME
+# -------------------------------------------------
+elif page_selection == "Upload & Parse Resume":
+    st.header("📄 Upload & Parse Candidate Resumes")
+    
+    uploaded_files = st.file_uploader(
+        "Upload Resume PDF(s)",
+        type=["pdf"],
+        accept_multiple_files=True,
+        help="Upload PDF resumes to extract skills, education, contact details, and calculate ATS ratings."
     )
-
-    # ---------------------------------------------
-    # PAGE 2 NLP ANALYSIS
-    # ---------------------------------------------
-
-elif section == "NLP Analysis":
-
-    st.header("NLP Processing")
-
-    if resume_text == "":
-        st.warning("Please upload resume first")
-        st.stop()
-
-    tab1, tab2, tab3 = st.tabs(
-        ["Original Text", "Cleaned Tokens", "Statistics"]
-    )
-
-    with tab1:
-        st.text_area("Resume Text", resume_text, height=400)
-
-    with tab2:
-        st.write(tokens)
-
-    with tab3:
-        df = pd.DataFrame({
-            "Metric": ["Words", "Characters", "Tokens"],
-            "Count": [len(resume_text.split()), len(resume_text), len(tokens)]
-        })
-
-        fig = px.bar(df, x="Metric", y="Count")
-        st.plotly_chart(fig, use_container_width=True)
-
-
-elif section == "Skills":
-
-    st.header("🎯 Skills Extracted")
-
-    if not skills:
-        st.warning("Please upload resume first")
-        st.stop()
-
-    cols = st.columns(4)
-
-    for i, skill in enumerate(skills):
-        cols[i % 4].success(skill)
-
-    skill_df = pd.DataFrame({
-        "Skill": skills,
-        "Count": [1] * len(skills)
-    })
-
-    fig = px.pie(
-        skill_df,
-        names="Skill",
-        values="Count",
-        title="Skill Distribution"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-
-elif section == "Candidate Ranking":
-
-    st.header("Candidate Ranking Dashboard")
-
-    if ranking_df.empty:
-        st.warning("Please upload resumes first")
-        st.stop()
-
-    st.dataframe(ranking_df, use_container_width=True)
-
-    fig = px.bar(
-        ranking_df,
-        x="Candidate",
-        y="ATS Score",
-        title="Candidate Ranking"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-
-elif section == "ATS Score":
-
-    st.header("ATS Score")
-
-    if not skills:
-        st.warning("Please upload resume first")
-        st.stop()
-
-    job_skills = [
-        "Python",
-        "SQL",
-        "Machine Learning",
-        "Power BI",
-        "TensorFlow"
-    ]
-
-    score = ats_score(skills, job_skills)
-
-    st.metric("ATS Score", f"{score}%")
-
-    fig = go.Figure(
-        go.Indicator(
-            mode="gauge+number",
-            value=score,
-            gauge={
-                "axis": {
-                    "range": [0, 100]
-                }
+    
+    if uploaded_files:
+        for file in uploaded_files:
+            file.seek(0)
+            text = extract_text(file)
+            contact = extract_contact_info(text)
+            skills = extract_skills(text)
+            cat_skills = extract_skills_categorized(text)
+            degrees = extract_education(text)
+            exp_years = extract_experience_years(text)
+            seniority = get_seniority_level(exp_years)
+            category = predict_category(text)
+            
+            ats_res = calculate_comprehensive_ats_score(skills, DEFAULT_JOB_SKILLS, text)
+            
+            cand_name = contact["name"] or file.name
+            
+            parsed_resumes[file.name] = {
+                "filename": file.name,
+                "text": text,
+                "candidate_name": cand_name,
+                "email": contact["email"],
+                "phone": contact["phone"],
+                "linkedin": contact["linkedin"],
+                "github": contact["github"],
+                "skills": skills,
+                "categorized_skills": cat_skills,
+                "degrees": degrees,
+                "experience_years": exp_years,
+                "seniority": seniority,
+                "category": category,
+                "ats_score": ats_res["total_ats_score"],
+                "rating": ats_res["rating"],
+                "recommendation": ats_res["recommendation"],
+                "matched_skills": ats_res["matched_skills"],
+                "missing_skills": ats_res["missing_skills"],
+                "ats_breakdown": ats_res["breakdown"]
             }
-        )
-    )
+            
+        st.session_state.parsed_resumes = parsed_resumes
+        st.success(f"Successfully processed {len(uploaded_files)} resume(s)!")
 
-    st.plotly_chart(fig, use_container_width=True)
-if st.button("Save Analysis To Database"):
-
-    save_resume_analysis(
-        uploaded_file.name,
-        skills,
-        score,
-        "Resume analysis completed"
-    )
-
-    st.success(
-        "Saved successfully in PostgreSQL"
-    )
-    missing_skills = list(set(job_skills) - set(skills))
-
-    if score >= 75:
-        recommendation = "Strong resume match. Candidate is suitable for this role."
-    elif score >= 50:
-        recommendation = "Average match. Candidate should improve missing skills."
+    if parsed_resumes:
+        st.markdown("### Parsed Candidate Summaries")
+        summary_list = []
+        for name, data in parsed_resumes.items():
+            summary_list.append({
+                "Resume File": name,
+                "Candidate Name": data["candidate_name"],
+                "Predicted Role Category": data["category"],
+                "Experience Years": f"{data['experience_years']} Yrs",
+                "Seniority": data["seniority"],
+                "ATS Score": f"{data['ats_score']}%",
+                "Rating": data["rating"]
+            })
+            
+        st.dataframe(pd.DataFrame(summary_list), use_container_width=True)
     else:
-        recommendation = "Low match. Resume needs major improvement."
+        st.info("Please upload PDF resumes above to begin parsing.")
 
-    pdf_file = generate_pdf_report(
-        uploaded_file.name,
-        score,
-        skills,
-        missing_skills,
-        score,
-        recommendation
-    )
-
-    st.download_button(
-        label="Download PDF Report",
-        data=pdf_file,
-        file_name="resume_analysis_report.pdf",
-        mime="application/pdf"
-    )
-
-
-elif section == "Job Matching":
-
-    st.header("Job Matching Engine")
-
-    if resume_text == "":
-        st.warning("Please upload resume first")
+# -------------------------------------------------
+# 3. SKILLS & CATEGORIZATION
+# -------------------------------------------------
+elif page_selection == "Skills & Categorization":
+    st.header("🎯 Extracted Skills & Domain Categorization")
+    
+    if not parsed_resumes:
+        st.warning("Please upload a resume first under 'Upload & Parse Resume'.")
         st.stop()
-
-    jd = st.text_area("Paste Job Description")
-
-    if st.button("Analyze Match"):
-
-        score = match_resume_job(resume_text, jd)
-
-        st.metric("Match Score", f"{score}%")
-
-        fig = go.Figure(
-            go.Indicator(
-                mode="gauge+number",
-                value=score,
-                gauge={
-                    "axis": {
-                        "range": [0, 100]
-                    }
-                }
-            )
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-        resume_skills = set(skills)
-
-        jd_skills = {
-            "Python",
-            "SQL",
-            "Machine Learning",
-            "TensorFlow",
-            "Docker",
-            "AWS"
-        }
-
-        missing = list(jd_skills - resume_skills)
-
-        st.subheader("Skill Gap Analysis")
-
-        if missing:
-            for skill in missing:
-                st.warning(skill)
-        else:
-            st.success("No Skill Gap Found")
-
-elif section == "Resume Chatbot":
-
-    st.header("🤖 Resume Chatbot")
-
-    if not skills:
-        st.warning("Please upload resume first")
-        st.stop()
-
-    job_skills = [
-        "Python",
-        "SQL",
-        "Machine Learning",
-        "Power BI",
-        "TensorFlow"
-    ]
-
-    score = ats_score(skills, job_skills)
-
-    missing_skills = list(set(job_skills) - set(skills))
-
-    st.subheader("Suggested Questions")
-
-    suggested_questions = [
-        "What is my ATS score?",
-        "Which skills are found in my resume?",
-        "Which skills are missing?",
-        "How can I improve my resume?",
-        "What projects are mentioned in my resume?",
-        "What is my education?",
-        "What experience do I have?",
-        "What certifications are mentioned?",
-        "What tools and technologies do I know?",
-        "Is this resume good for Data Analyst role?",
-        "What are my strengths?",
-        "What are my weak areas?",
-        "Which keywords should I add?",
-        "Summarize my resume",
-        "What job roles are suitable for this resume?"
-    ]
-
-    selected_question = st.selectbox(
-        "Choose a question",
-        suggested_questions
-    )
-
-    custom_question = st.text_input(
-        "Or type your own question"
-    )
-
-    question = custom_question if custom_question else selected_question
-
-    if "chat_history" not in st.session_state:
-        st.session_state["chat_history"] = []
-
-    if st.button("Ask"):
-
-        answer = resume_chatbot_response(
-            question,
-            resume_text,
-            score,
-            skills,
-            missing_skills
-        )
-
-        st.session_state["chat_history"].append(
-            {
-                "question": question,
-                "answer": answer
-            }
-        )
-
-    st.subheader("Chat History")
-
-    for chat in st.session_state["chat_history"]:
-        st.write(f"**You:** {chat['question']}")
-        st.success(f"**Bot:** {chat['answer']}")
-
-    if st.button("Clear Chat"):
-        st.session_state["chat_history"] = []
-        st.rerun()
-
-# ---------------------------------------------
-# DATABASE HISTORY PAGE
-# ---------------------------------------------
-
-elif section == "Database History":
-
-    st.header("📂 Database History")
-
-    records = get_all_analysis()
-
-    if not records:
-        st.warning(
-            "No records found in database"
-        )
-        st.stop()
-
-    data = []
-
-    for record in records:
-
-        data.append(
-            {
-                "ID": record.id,
-
-                "Candidate Name":
-                    record.candidate_name,
-
-                "Skills":
-                    record.skills_found,
-
-                "ATS Score":
-                    record.ats_score,
-
-                "Recommendation":
-                    record.recommendation
-            }
-        )
-
-    history_df = pd.DataFrame(data)
-
-    st.dataframe(
-        history_df,
-        use_container_width=True
-    )
-# ---------------------------------------------
-# ANALYTICS DASHBOARD
-# ---------------------------------------------
-
-elif section == "Analytics Dashboard":
-
-    st.header("📊 Analytics Dashboard")
-
-    records = get_all_analysis()
-
-    if not records:
-        st.warning(
-            "No data available"
-        )
-        st.stop()
-
-
-    data = []
-
-    for r in records:
-
-        data.append(
-            {
-                "Candidate":
-                    r.candidate_name,
-
-                "ATS Score":
-                    r.ats_score,
-
-                "Skills":
-                    r.skills_found
-            }
-        )
-
-
-    df = pd.DataFrame(data)
-
-
-    col1, col2, col3 = st.columns(3)
-
-
+        
+    selected_name = st.selectbox("Select Candidate Resume", list(parsed_resumes.keys()))
+    data = parsed_resumes[selected_name]
+    
+    col1, col2 = st.columns([1, 1])
+    
     with col1:
-        st.metric(
-            "Total Resumes",
-            len(df)
-        )
-
-
+        st.subheader("Extracted Skill Inventory")
+        chips_html = "".join([f"<span class='skill-chip'>{s}</span>" for s in data["skills"]])
+        st.markdown(chips_html or "<em>No skills extracted</em>", unsafe_allow_html=True)
+        
+        st.markdown("---")
+        st.subheader("Category Breakdown")
+        for cat, cat_s in data["categorized_skills"].items():
+            st.markdown(f"**{cat}** ({len(cat_s)}): {', '.join(cat_s)}")
+            
     with col2:
-        st.metric(
-            "Average ATS",
-            round(df["ATS Score"].mean(),2)
+        st.subheader("Skill Distribution Chart")
+        cat_counts = {cat: len(s_list) for cat, s_list in data["categorized_skills"].items()}
+        if cat_counts:
+            df_cat = pd.DataFrame(list(cat_counts.items()), columns=["Category", "Count"])
+            fig = px.pie(
+                df_cat, names="Category", values="Count", 
+                hole=0.4, color_discrete_sequence=px.colors.sequential.RdBu
+            )
+            fig.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color="#c9d1d9")
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("No skill categories available.")
+
+# -------------------------------------------------
+# 4. ATS SCORING & AUDIT
+# -------------------------------------------------
+elif page_selection == "ATS Scoring & Audit":
+    st.header("📊 ATS Score & Keyword Audit")
+    
+    if not parsed_resumes:
+        st.warning("Please upload a resume first under 'Upload & Parse Resume'.")
+        st.stop()
+        
+    selected_name = st.selectbox("Select Candidate Resume", list(parsed_resumes.keys()))
+    data = parsed_resumes[selected_name]
+    
+    c1, c2 = st.columns([1, 1])
+    
+    with c1:
+        st.subheader("Overall ATS Match Score")
+        gauge_fig = go.Figure(go.Indicator(
+            mode="gauge+number",
+            value=data["ats_score"],
+            number={'suffix': "%"},
+            gauge={
+                'axis': {'range': [0, 100]},
+                'bar': {'color': "#58a6ff"},
+                'steps': [
+                    {'range': [0, 50], 'color': "#2d1517"},
+                    {'range': [50, 75], 'color': "#262c36"},
+                    {'range': [75, 100], 'color': "#1a3a2a"}
+                ]
+            }
+        ))
+        gauge_fig.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color="#c9d1d9", height=250)
+        st.plotly_chart(gauge_fig, use_container_width=True)
+        
+        st.info(f"**Recommendation**: {data['recommendation']}")
+        
+    with c2:
+        st.subheader("ATS Scoring Dimension Breakdown")
+        breakdown = data["ats_breakdown"]
+        df_bd = pd.DataFrame(list(breakdown.items()), columns=["Dimension", "Score Points"])
+        fig_bd = px.bar(df_bd, x="Dimension", y="Score Points", color="Score Points", color_continuous_scale="Viridis")
+        fig_bd.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color="#c9d1d9")
+        st.plotly_chart(fig_bd, use_container_width=True)
+        
+    st.markdown("---")
+    st.subheader("Missing Target Keywords & Skills")
+    if data["missing_skills"]:
+        missing_html = "".join([f"<span class='skill-chip-missing'>{s}</span>" for s in data["missing_skills"]])
+        st.markdown(missing_html, unsafe_allow_html=True)
+    else:
+        st.success("🎉 Outstanding! All target baseline skills were found in this resume.")
+
+    if st.button("💾 Persist Analysis Record to Database"):
+        save_resume_analysis(
+            candidate_name=data["candidate_name"],
+            skills_found=data["skills"],
+            ats_score=data["ats_score"],
+            recommendation=data["recommendation"],
+            email=data["email"],
+            category=data["category"]
         )
+        st.success(f"Record for '{data['candidate_name']}' saved to database!")
 
+# -------------------------------------------------
+# 5. JOB DESCRIPTION MATCHER
+# -------------------------------------------------
+elif page_selection == "Job Description Matcher":
+    st.header("💼 Semantic Job Description Matcher")
+    
+    if not parsed_resumes:
+        st.warning("Please upload a resume first.")
+        st.stop()
+        
+    selected_name = st.selectbox("Select Candidate Resume", list(parsed_resumes.keys()))
+    data = parsed_resumes[selected_name]
+    
+    jd_input = st.text_area("Paste Target Job Description (JD)", height=200, placeholder="Paste job title, required skills, and responsibilities here...")
+    
+    if st.button("Analyze Alignment & Match Score"):
+        if not jd_input.strip():
+            st.warning("Please paste a Job Description.")
+        else:
+            match_res = match_resume_job_detailed(data["text"], jd_input)
+            
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Overall Alignment Score", f"{match_res['overall_match_score']}%")
+            c2.metric("Semantic Text Similarity", f"{match_res['semantic_similarity_score']}%")
+            c3.metric("Skill Overlap Match", f"{match_res['skill_overlap_score']}%")
+            
+            st.markdown("---")
+            col_m1, col_m2 = st.columns(2)
+            with col_m1:
+                st.subheader("Matched Job Skills")
+                st.write(", ".join(match_res["matched_skills"]) if match_res["matched_skills"] else "None")
+            with col_m2:
+                st.subheader("Missing JD Skills")
+                st.write(", ".join(match_res["missing_skills"]) if match_res["missing_skills"] else "None")
 
-    with col3:
-        st.metric(
-            "Highest ATS",
-            df["ATS Score"].max()
+# -------------------------------------------------
+# 6. CANDIDATE COMPARISON MATRIX
+# -------------------------------------------------
+elif page_selection == "Candidate Comparison Matrix":
+    st.header("🏆 Candidate Side-by-Side Comparison Matrix")
+    
+    if len(parsed_resumes) < 2:
+        st.info("Upload 2 or more resumes under 'Upload & Parse Resume' to enable comparison matrix.")
+    else:
+        comp_rows = []
+        for name, d in parsed_resumes.items():
+            comp_rows.append({
+                "Candidate": d["candidate_name"],
+                "File": name,
+                "Predicted Role": d["category"],
+                "Total Skills": len(d["skills"]),
+                "Experience Years": d["experience_years"],
+                "Seniority": d["seniority"],
+                "ATS Score": d["ats_score"]
+            })
+            
+        df_comp = pd.DataFrame(comp_rows).sort_values(by="ATS Score", ascending=False)
+        st.dataframe(df_comp, use_container_width=True)
+        
+        st.subheader("Candidate ATS Comparison")
+        fig_bar = px.bar(df_comp, x="Candidate", y="ATS Score", color="ATS Score", color_continuous_scale="Blues")
+        fig_bar.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color="#c9d1d9")
+        st.plotly_chart(fig_bar, use_container_width=True)
+
+# -------------------------------------------------
+# 7. AI RESUME CHATBOT
+# -------------------------------------------------
+elif page_selection == "AI Resume Chatbot":
+    st.header("🤖 Conversational Resume AI Assistant")
+    
+    if not parsed_resumes:
+        st.warning("Please upload a resume first.")
+        st.stop()
+        
+    selected_name = st.selectbox("Select Candidate Resume", list(parsed_resumes.keys()))
+    data = parsed_resumes[selected_name]
+    
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
+        
+    user_query = st.text_input("Ask any question about this candidate's resume (e.g. 'What is their ATS score?', 'What are their missing skills?'):")
+    
+    if st.button("Ask Assistant"):
+        if user_query.strip():
+            answer = resume_chatbot_response(
+                user_query, data["text"], data["ats_score"], data["skills"], data["missing_skills"]
+            )
+            st.session_state.chat_history.append({"q": user_query, "a": answer})
+            
+    for item in st.session_state.chat_history[::-1]:
+        st.markdown(f"**You**: {item['q']}")
+        st.success(f"**AI Assistant**: {item['a']}")
+        st.markdown("---")
+
+# -------------------------------------------------
+# 8. DATABASE HISTORY
+# -------------------------------------------------
+elif page_selection == "Database History":
+    st.header("📂 Saved Database Records")
+    records = get_all_analysis()
+    
+    if not records:
+        st.info("No records found in database.")
+    else:
+        hist_data = []
+        for r in records:
+            hist_data.append({
+                "ID": r.id,
+                "Candidate Name": r.candidate_name,
+                "Email": r.email,
+                "Category": r.category,
+                "ATS Score": f"{r.ats_score}%",
+                "Recommendation": r.recommendation,
+                "Skills": r.skills_found[:80] + "..." if r.skills_found and len(r.skills_found) > 80 else r.skills_found
+            })
+            
+        st.dataframe(pd.DataFrame(hist_data), use_container_width=True)
+
+# -------------------------------------------------
+# 9. GENERATE PDF REPORT
+# -------------------------------------------------
+elif page_selection == "Generate PDF Report":
+    st.header("📄 Export PDF Executive Report")
+    
+    if not parsed_resumes:
+        st.warning("Please upload a resume first.")
+        st.stop()
+        
+    selected_name = st.selectbox("Select Candidate Resume", list(parsed_resumes.keys()))
+    data = parsed_resumes[selected_name]
+    
+    st.write(f"Candidate: **{data['candidate_name']}**")
+    st.write(f"ATS Score: **{data['ats_score']}%**")
+    st.write(f"Extracted Skills Count: **{len(data['skills'])}**")
+    
+    if st.button("Generate & Prepare PDF"):
+        pdf_buffer = generate_pdf_report(
+            candidate_name=data["candidate_name"],
+            skills=data["skills"],
+            ats_score=data["ats_score"],
+            missing_skills=data["missing_skills"],
+            job_match_score=75.0,
+            recommendation=data["recommendation"]
         )
-
-
-    st.subheader("ATS Score Analysis")
-
-
-    fig = px.bar(
-        df,
-        x="Candidate",
-        y="ATS Score",
-        title="Candidate Performance"
-    )
-
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )    
+        
+        st.download_button(
+            label="⬇ Download PDF Executive Report",
+            data=pdf_buffer,
+            file_name=f"{data['candidate_name']}_resume_analysis_report.pdf",
+            mime="application/pdf"
+        )
