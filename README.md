@@ -8,7 +8,7 @@ An industry-grade AI-powered Resume Evaluation, Candidate Ranking, and Semantic 
 
 ---
 
-## 🌟 Enterprise Highlights
+##  Enterprise Highlights
 
 - 🎯 **300+ Categorized Skill Taxonomy**: Precise regex word-boundary matching with alias normalization (`ML` -> `Machine Learning`, `JS` -> `JavaScript`, `K8s` -> `Kubernetes`).
 - 📊 **Multi-Factor ATS Diagnostics Engine**: Evaluates Skill Match (40%), Experience Seniority (25%), Education Level (15%), and Contextual Relevance (20%).
