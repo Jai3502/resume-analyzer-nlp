@@ -1,4 +1,4 @@
-# ⚡ AI Resume Analyzer Pro (Enterprise Edition)
+#  AI Resume Analyzer Pro (Enterprise Edition)
 
 An industry-grade AI-powered Resume Evaluation, Candidate Ranking, and Semantic Job Matching platform built with Python, FastAPI, Streamlit, spaCy NLP, scikit-learn, and ReportLab.
 
@@ -10,17 +10,17 @@ An industry-grade AI-powered Resume Evaluation, Candidate Ranking, and Semantic 
 
 ##  Enterprise Highlights
 
-- 🎯 **300+ Categorized Skill Taxonomy**: Precise regex word-boundary matching with alias normalization (`ML` -> `Machine Learning`, `JS` -> `JavaScript`, `K8s` -> `Kubernetes`).
-- 📊 **Multi-Factor ATS Diagnostics Engine**: Evaluates Skill Match (40%), Experience Seniority (25%), Education Level (15%), and Contextual Relevance (20%).
-- 💼 **Semantic Job Description Matcher**: Cosine similarity + skill overlap matrix for targeted hiring alignment.
-- 🤖 **Interactive AI Resume Chatbot**: Intent routing & RAG-driven sentence similarity retrieval for automated candidate Q&A.
-- 📄 **Executive PDF Report Generator**: Custom ReportLab PDF export with ATS score gauge graphics, candidate details grid, and missing skill callouts.
-- 🔐 **JWT Token Auth & RBAC**: Role-based access control for **Admin**, **Recruiter**, and **Candidate** views.
-- ⚡ **Dual Database Engine**: Zero-config SQLite local development default with seamless PostgreSQL production docker deployment.
+-  **300+ Categorized Skill Taxonomy**: Precise regex word-boundary matching with alias normalization (`ML` -> `Machine Learning`, `JS` -> `JavaScript`, `K8s` -> `Kubernetes`).
+-  **Multi-Factor ATS Diagnostics Engine**: Evaluates Skill Match (40%), Experience Seniority (25%), Education Level (15%), and Contextual Relevance (20%).
+-  **Semantic Job Description Matcher**: Cosine similarity + skill overlap matrix for targeted hiring alignment.
+-  **Interactive AI Resume Chatbot**: Intent routing & RAG-driven sentence similarity retrieval for automated candidate Q&A.
+-  **Executive PDF Report Generator**: Custom ReportLab PDF export with ATS score gauge graphics, candidate details grid, and missing skill callouts.
+-  **JWT Token Auth & RBAC**: Role-based access control for **Admin**, **Recruiter**, and **Candidate** views.
+-  **Dual Database Engine**: Zero-config SQLite local development default with seamless PostgreSQL production docker deployment.
 
 ---
 
-## 📁 Repository Structure
+##  Repository Structure
 
 ```
 Resume_Analyzer/
@@ -62,7 +62,7 @@ Resume_Analyzer/
 
 ---
 
-## 🚀 Quick Start Guide
+##  Quick Start Guide
 
 ### 1. Local Setup (Virtual Environment)
 
@@ -101,7 +101,7 @@ Explore Interactive OpenAPI Documentation at [http://localhost:8000/docs](http:/
 
 ---
 
-## 🧪 Running Automated Tests
+##  Running Automated Tests
 
 Run the test suite via `pytest`:
 
@@ -111,7 +111,7 @@ pytest -v
 
 ---
 
-## 🐳 Docker Deployment
+##  Docker Deployment
 
 To launch the complete stack (FastAPI Backend + Streamlit Frontend + PostgreSQL Database):
 
@@ -125,7 +125,7 @@ docker-compose up --build -d
 
 ---
 
-## 🔐 Credentials for Demo
+##  Credentials for Demo
 
 | Role | Username | Password |
 |---|---|---|
@@ -135,6 +135,6 @@ docker-compose up --build -d
 
 ---
 
-## 📄 License
+##  License
 
 This project is licensed under the MIT License.
